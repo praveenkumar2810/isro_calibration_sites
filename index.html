@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISRO Cartosat — Calibration & GCP Sites</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --space: #020810;
+    --deep: #050f1e;
+    --panel: #071428;
+    --border: #0d2a4a;
+    --glow: #00d4ff;
+    --glow2: #ff6b00;
+    --amber: #ffb830;
+    --text: #c8dff0;
+    --dim: #4a7a9b;
+    --white: #e8f4ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--space);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Star field */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 10%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 35%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 15%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 40%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 60%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 75%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 65%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 5% 85%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 65% 90%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(2px 2px at 15% 45%, rgba(0,212,255,0.3) 0%, transparent 100%),
+      radial-gradient(2px 2px at 80% 80%, rgba(0,212,255,0.2) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Orbit ring decoration */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -30%;
+    right: -20%;
+    width: 80vw;
+    height: 80vw;
+    border-radius: 50%;
+    border: 1px solid rgba(0,212,255,0.06);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 50px 0 30px;
+    text-align: center;
+    position: relative;
+  }
+
+  .isro-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0,212,255,0.07);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 2px;
+    padding: 6px 16px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--glow);
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  .isro-badge::before {
+    content: '◉';
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.6rem, 4vw, 3rem);
+    font-weight: 900;
+    color: var(--white);
+    letter-spacing: 2px;
+    line-height: 1.2;
+    text-shadow: 0 0 40px rgba(0,212,255,0.3);
+    margin-bottom: 8px;
+  }
+
+  h1 span {
+    color: var(--glow);
+  }
+
+  .subtitle {
+    font-size: 12px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    margin-top: 10px;
+  }
+
+  .scan-line {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--glow), transparent);
+    margin: 30px 0;
+    opacity: 0.4;
+  }
+
+  /* ── INDIA MAP SVG OVERVIEW ── */
+  .map-overview {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 30px;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .map-overview::before {
+    content: 'INDIA — CALIBRATION SITE OVERVIEW';
+    position: absolute;
+    top: 12px; left: 16px;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--dim);
+  }
+
+  .map-overview::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 60% 40%, rgba(0,212,255,0.03) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .india-map-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding-top: 20px;
+  }
+
+  /* SVG dot markers */
+  .site-dot {
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .site-dot circle {
+    animation: dotPulse 2s ease-in-out infinite;
+  }
+  .site-dot:hover circle { r: 8; }
+
+  @keyframes dotPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* ── GRID ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+    cursor: pointer;
+    animation: fadeIn 0.6s ease both;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: var(--glow);
+    box-shadow: 0 0 30px rgba(0,212,255,0.12), 0 8px 30px rgba(0,0,0,0.4);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card:nth-child(1) { animation-delay: 0.1s; }
+  .card:nth-child(2) { animation-delay: 0.2s; }
+  .card:nth-child(3) { animation-delay: 0.3s; }
+  .card:nth-child(4) { animation-delay: 0.4s; }
+  .card:nth-child(5) { animation-delay: 0.5s; }
+  .card:nth-child(6) { animation-delay: 0.6s; }
+
+  /* Corner bracket decoration */
+  .card::before, .card::after {
+    content: '';
+    position: absolute;
+    width: 12px; height: 12px;
+    z-index: 2;
+    transition: all 0.3s;
+  }
+  .card::before {
+    top: -1px; left: -1px;
+    border-top: 2px solid var(--glow);
+    border-left: 2px solid var(--glow);
+    opacity: 0;
+  }
+  .card::after {
+    bottom: -1px; right: -1px;
+    border-bottom: 2px solid var(--glow);
+    border-right: 2px solid var(--glow);
+    opacity: 0;
+  }
+  .card:hover::before, .card:hover::after { opacity: 1; }
+
+  .map-embed {
+    width: 100%;
+    height: 200px;
+    border: none;
+    display: block;
+    filter: saturate(0.7) brightness(0.85) hue-rotate(10deg);
+    transition: filter 0.3s;
+  }
+
+  .card:hover .map-embed {
+    filter: saturate(1) brightness(1) hue-rotate(0deg);
+  }
+
+  .card-body {
+    padding: 18px 20px 20px;
+  }
+
+  .card-number {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    color: var(--glow);
+    letter-spacing: 3px;
+    margin-bottom: 6px;
+    opacity: 0.7;
+  }
+
+  .card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    line-height: 1.4;
+  }
+
+  .card-state {
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .tag {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .tag-reflectance {
+    background: rgba(255,184,48,0.1);
+    border: 1px solid rgba(255,184,48,0.3);
+    color: var(--amber);
+  }
+
+  .tag-gcp {
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.25);
+    color: var(--glow);
+  }
+
+  .tag-dark {
+    background: rgba(120,80,200,0.1);
+    border: 1px solid rgba(120,80,200,0.3);
+    color: #a080f0;
+  }
+
+  .tag-bright {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #c0d8f0;
+  }
+
+  .card-desc {
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--dim);
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+
+  .coords {
+    font-size: 9px;
+    color: rgba(0,212,255,0.4);
+    margin-top: 10px;
+    letter-spacing: 1px;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+    margin: 30px 0 40px;
+    padding: 16px;
+    background: rgba(7,20,40,0.8);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 30px 0;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 2px;
+  }
+
+  footer a {
+    color: var(--glow);
+    text-decoration: none;
+  }
+
+  /* Section label */
+  .section-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="isro-badge">ISRO / NRSC · Cartosat Programme</div>
+    <h1>CALIBRATION &amp; <span>GCP</span> SITES</h1>
+    <p class="subtitle">Ground Control Points &amp; Radiometric Reflectance Targets — India</p>
+    <div class="scan-line"></div>
+  </header>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#ffb830;box-shadow:0 0 6px #ffb830;"></div>
+      Reflectance / Radiometric Target
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#00d4ff;box-shadow:0 0 6px #00d4ff;"></div>
+      Ground Control Point (GCP)
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#a080f0;box-shadow:0 0 6px #a080f0;"></div>
+      Dark Water Reference
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#e8f4ff;box-shadow:0 0 4px #e8f4ff;"></div>
+      Bright / High Reflectance
+    </div>
+  </div>
+
+  <!-- INDIA SVG MAP OVERVIEW -->
+  <div class="map-overview">
+    <div class="india-map-container">
+      <svg viewBox="0 0 520 580" width="520" height="580" xmlns="http://www.w3.org/2000/svg" style="max-width:100%">
+        <!-- India outline (simplified) -->
+        <defs>
+          <filter id="glow-filter">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Simplified India silhouette -->
+        <path d="M160,30 L200,20 L250,18 L300,25 L340,40 L370,60 L390,90 L400,120 L410,140 L420,160 L415,185 L400,200 L390,210 L380,230 L370,250 L365,270 L370,290 L360,310 L350,330 L340,350 L330,370 L315,390 L300,415 L285,440 L270,460 L255,480 L245,500 L235,520 L228,540 L222,558 L220,565 L218,558 L212,540 L205,520 L195,495 L182,470 L168,445 L155,420 L140,400 L125,385 L110,365 L95,345 L82,320 L72,295 L68,270 L70,245 L75,220 L80,195 L78,170 L75,145 L80,120 L90,100 L105,80 L125,60 L145,42 Z"
+          fill="rgba(0,212,255,0.05)" stroke="rgba(0,212,255,0.25)" stroke-width="1.5"/>
+
+        <!-- Grid lines -->
+        <line x1="0" y1="200" x2="520" y2="200" stroke="rgba(0,212,255,0.05)" stroke-width="1" stroke-dasharray="4,8"/>
+        <line x1="0" y1="350" x2="520" y2="350" stroke="rgba(0,212,255,0.05)" stroke-width="1" stroke-dasharray="4,8"/>
+        <line x1="150" y1="0" x2="150" y2="580" stroke="rgba(0,212,255,0.05)" stroke-width="1" stroke-dasharray="4,8"/>
+        <line x1="300" y1="0" x2="300" y2="580" stroke="rgba(0,212,255,0.05)" stroke-width="1" stroke-dasharray="4,8"/>
+        <line x1="400" y1="0" x2="400" y2="580" stroke="rgba(0,212,255,0.05)" stroke-width="1" stroke-dasharray="4,8"/>
+
+        <!-- SITE 1: Rann of Kutch (~23.7°N, 70°E) → approx x=95, y=255 -->
+        <g class="site-dot" onclick="scrollToCard(0)">
+          <circle cx="95" cy="258" r="7" fill="rgba(255,184,48,0.2)" stroke="#ffb830" stroke-width="1.5" filter="url(#glow-filter)"/>
+          <circle cx="95" cy="258" r="3" fill="#ffb830"/>
+          <circle cx="95" cy="258" r="14" fill="none" stroke="rgba(255,184,48,0.2)" stroke-width="1" stroke-dasharray="3,3">
+            <animateTransform attributeName="transform" type="rotate" from="0 95 258" to="360 95 258" dur="6s" repeatCount="indefinite"/>
+          </circle>
+          <text x="110" y="252" fill="#ffb830" font-size="9" font-family="Space Mono" letter-spacing="1">01 — RANN OF KUTCH</text>
+          <text x="110" y="265" fill="rgba(255,184,48,0.5)" font-size="8" font-family="Space Mono">Gujarat · 23.7°N 70°E</text>
+        </g>
+
+        <!-- SITE 2: Thar Desert (~26.9°N, 70.9°E) → x=100, y=195 -->
+        <g class="site-dot" onclick="scrollToCard(1)">
+          <circle cx="100" cy="195" r="7" fill="rgba(255,184,48,0.2)" stroke="#ffb830" stroke-width="1.5" filter="url(#glow-filter)"/>
+          <circle cx="100" cy="195" r="3" fill="#ffb830"/>
+          <circle cx="100" cy="195" r="14" fill="none" stroke="rgba(255,184,48,0.2)" stroke-width="1" stroke-dasharray="3,3">
+            <animateTransform attributeName="transform" type="rotate" from="0 100 195" to="360 100 195" dur="7s" repeatCount="indefinite"/>
+          </circle>
+          <text x="115" y="189" fill="#ffb830" font-size="9" font-family="Space Mono" letter-spacing="1">02 — THAR DESERT</text>
+          <text x="115" y="202" fill="rgba(255,184,48,0.5)" font-size="8" font-family="Space Mono">Rajasthan · 26.9°N 70.9°E</text>
+        </g>
+
+        <!-- SITE 3: Chilika Lake (~19.7°N, 85.3°E) → x=370, y=310 -->
+        <g class="site-dot" onclick="scrollToCard(2)">
+          <circle cx="375" cy="312" r="7" fill="rgba(160,128,240,0.2)" stroke="#a080f0" stroke-width="1.5" filter="url(#glow-filter)"/>
+          <circle cx="375" cy="312" r="3" fill="#a080f0"/>
+          <circle cx="375" cy="312" r="14" fill="none" stroke="rgba(160,128,240,0.2)" stroke-width="1" stroke-dasharray="3,3">
+            <animateTransform attributeName="transform" type="rotate" from="0 375 312" to="360 375 312" dur="5s" repeatCount="indefinite"/>
+          </circle>
+          <text x="280" y="305" fill="#a080f0" font-size="9" font-family="Space Mono" letter-spacing="1">03 — CHILIKA LAKE</text>
+          <text x="280" y="318" fill="rgba(160,128,240,0.5)" font-size="8" font-family="Space Mono">Odisha · 19.7°N 85.3°E</text>
+        </g>
+
+        <!-- SITE 4: Himalayan Snowfields (~32°N, 77°E) → x=245, y=80 -->
+        <g class="site-dot" onclick="scrollToCard(3)">
+          <circle cx="248" cy="78" r="7" fill="rgba(232,244,255,0.2)" stroke="#e8f4ff" stroke-width="1.5" filter="url(#glow-filter)"/>
+          <circle cx="248" cy="78" r="3" fill="#e8f4ff"/>
+          <circle cx="248" cy="78" r="14" fill="none" stroke="rgba(232,244,255,0.2)" stroke-width="1" stroke-dasharray="3,3">
+            <animateTransform attributeName="transform" type="rotate" from="0 248 78" to="360 248 78" dur="8s" repeatCount="indefinite"/>
+          </circle>
+          <text x="265" y="72" fill="#e8f4ff" font-size="9" font-family="Space Mono" letter-spacing="1">04 — HIMALAYAS</text>
+          <text x="265" y="85" fill="rgba(232,244,255,0.4)" font-size="8" font-family="Space Mono">32°N 77°E · Snowfields</text>
+        </g>
+
+        <!-- SITE 5: IGI Airport, Delhi (~28.5°N, 77.1°E) → x=238, y=148 -->
+        <g class="site-dot" onclick="scrollToCard(4)">
+          <circle cx="235" cy="148" r="7" fill="rgba(0,212,255,0.2)" stroke="#00d4ff" stroke-width="1.5" filter="url(#glow-filter)"/>
+          <circle cx="235" cy="148" r="3" fill="#00d4ff"/>
+          <circle cx="235" cy="148" r="14" fill="none" stroke="rgba(0,212,255,0.2)" stroke-width="1" stroke-dasharray="3,3">
+            <animateTransform attributeName="transform" type="rotate" from="0 235 148" to="360 235 148" dur="4s" repeatCount="indefinite"/>
+          </circle>
+          <text x="250" y="142" fill="#00d4ff" font-size="9" font-family="Space Mono" letter-spacing="1">05 — IGI AIRPORT</text>
+          <text x="250" y="155" fill="rgba(0,212,255,0.5)" font-size="8" font-family="Space Mono">New Delhi · 28.5°N 77.1°E</text>
+        </g>
+
+        <!-- SITE 6: Sambhar Salt Lake (~26.9°N, 75.1°E) → x=195, y=198 -->
+        <g class="site-dot" onclick="scrollToCard(5)">
+          <circle cx="182" cy="200" r="7" fill="rgba(255,184,48,0.2)" stroke="#ffb830" stroke-width="1.5" filter="url(#glow-filter)"/>
+          <circle cx="182" cy="200" r="3" fill="#ffb830"/>
+          <circle cx="182" cy="200" r="14" fill="none" stroke="rgba(255,184,48,0.2)" stroke-width="1" stroke-dasharray="3,3">
+            <animateTransform attributeName="transform" type="rotate" from="0 182 200" to="360 182 200" dur="5.5s" repeatCount="indefinite"/>
+          </circle>
+          <text x="60" y="225" fill="#ffb830" font-size="9" font-family="Space Mono" letter-spacing="1">06 — SAMBHAR</text>
+          <text x="60" y="238" fill="rgba(255,184,48,0.5)" font-size="8" font-family="Space Mono">Rajasthan · 26.9°N 75.1°E</text>
+          <!-- connector line -->
+          <line x1="182" y1="215" x2="130" y2="230" stroke="rgba(255,184,48,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+        </g>
+
+        <!-- SATELLITE ORBIT PATH -->
+        <ellipse cx="260" cy="290" rx="450" ry="80" fill="none" stroke="rgba(0,212,255,0.06)" stroke-width="1" stroke-dasharray="6,10" transform="rotate(-20,260,290)"/>
+
+        <!-- Satellite icon -->
+        <g transform="translate(68,420) rotate(-20)">
+          <rect x="-12" y="-3" width="24" height="6" fill="none" stroke="rgba(0,212,255,0.4)" stroke-width="1"/>
+          <rect x="-22" y="-1" width="8" height="2" fill="rgba(0,212,255,0.3)"/>
+          <rect x="14" y="-1" width="8" height="2" fill="rgba(0,212,255,0.3)"/>
+          <circle cx="0" cy="0" r="2" fill="rgba(0,212,255,0.6)"/>
+        </g>
+
+        <!-- Compass rose -->
+        <g transform="translate(470,520)">
+          <text x="0" y="-12" fill="rgba(0,212,255,0.3)" font-size="8" font-family="Space Mono" text-anchor="middle">N</text>
+          <line x1="0" y1="0" x2="0" y2="-10" stroke="rgba(0,212,255,0.3)" stroke-width="1"/>
+          <line x1="0" y1="0" x2="10" y2="0" stroke="rgba(0,212,255,0.15)" stroke-width="1"/>
+          <line x1="0" y1="0" x2="-10" y2="0" stroke="rgba(0,212,255,0.15)" stroke-width="1"/>
+          <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(0,212,255,0.15)" stroke-width="1"/>
+          <circle cx="0" cy="0" r="12" fill="none" stroke="rgba(0,212,255,0.15)" stroke-width="1"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- CARDS GRID -->
+  <div class="section-label">Detailed Site Records</div>
+
+  <div class="grid" id="cards-grid">
+
+    <!-- CARD 1: Rann of Kutch -->
+    <div class="card">
+      <iframe class="map-embed"
+        src="https://www.openstreetmap.org/export/embed.html?bbox=68.5%2C22.5%2C72.0%2C24.5&layer=mapnik&marker=23.7%2C70.2"
+        allowfullscreen loading="lazy" title="Rann of Kutch map"></iframe>
+      <div class="card-body">
+        <div class="card-number">SITE — 01</div>
+        <div class="card-title">Rann of Kutch</div>
+        <div class="card-state">Gujarat, India</div>
+        <div class="tag-row">
+          <span class="tag tag-reflectance">Reflectance Target</span>
+          <span class="tag tag-bright">Bright</span>
+        </div>
+        <div class="card-desc">
+          Vast white salt flat, India's premier radiometric calibration site. Used by ISRO for vicarious calibration of Cartosat, OCM2, AWiFS, and INSAT series. Flat, cloud-free, vegetation-free surface with stable high reflectance.
+        </div>
+        <div class="coords">▸ 23.7°N · 70.2°E · ~0–10m ASL</div>
+      </div>
+    </div>
+
+    <!-- CARD 2: Thar Desert -->
+    <div class="card">
+      <iframe class="map-embed"
+        src="https://www.openstreetmap.org/export/embed.html?bbox=68.5%2C25.0%2C73.5%2C28.5&layer=mapnik&marker=26.9%2C70.9"
+        allowfullscreen loading="lazy" title="Thar Desert map"></iframe>
+      <div class="card-body">
+        <div class="card-number">SITE — 02</div>
+        <div class="card-title">Thar Desert</div>
+        <div class="card-state">Rajasthan, India</div>
+        <div class="tag-row">
+          <span class="tag tag-reflectance">Reflectance Target</span>
+          <span class="tag tag-bright">Sandy Surface</span>
+        </div>
+        <div class="card-desc">
+          Uniform sandy arid terrain providing consistent mid-level reflectance values. Used as a stable land-surface target for sensor calibration, especially for vegetation and soil band correction in IRS satellites.
+        </div>
+        <div class="coords">▸ 26.9°N · 70.9°E · Arid zone</div>
+      </div>
+    </div>
+
+    <!-- CARD 3: Chilika Lake -->
+    <div class="card">
+      <iframe class="map-embed"
+        src="https://www.openstreetmap.org/export/embed.html?bbox=84.5%2C19.2%2C86.2%2C20.2&layer=mapnik&marker=19.7%2C85.3"
+        allowfullscreen loading="lazy" title="Chilika Lake map"></iframe>
+      <div class="card-body">
+        <div class="card-number">SITE — 03</div>
+        <div class="card-title">Chilika Lake</div>
+        <div class="card-state">Odisha, India</div>
+        <div class="tag-row">
+          <span class="tag tag-dark">Dark Target</span>
+          <span class="tag tag-reflectance">Water Reference</span>
+        </div>
+        <div class="card-desc">
+          Asia's largest coastal lagoon. Used as a dark reference target — deep water bodies absorb most light, giving near-zero reflectance. Essential for calibrating the dark end of satellite sensor response curves.
+        </div>
+        <div class="coords">▸ 19.7°N · 85.3°E · Coastal lagoon</div>
+      </div>
+    </div>
+
+    <!-- CARD 4: Himalayan Snowfields -->
+    <div class="card">
+      <iframe class="map-embed"
+        src="https://www.openstreetmap.org/export/embed.html?bbox=74.0%2C31.0%2C80.0%2C34.5&layer=mapnik&marker=32.2%2C77.0"
+        allowfullscreen loading="lazy" title="Himalayas map"></iframe>
+      <div class="card-body">
+        <div class="card-number">SITE — 04</div>
+        <div class="card-title">Himalayan Snowfields</div>
+        <div class="card-state">Himachal Pradesh / Ladakh, India</div>
+        <div class="tag-row">
+          <span class="tag tag-bright">High Reflectance</span>
+          <span class="tag tag-reflectance">Snow Target</span>
+        </div>
+        <div class="card-desc">
+          Permanent snowfields provide the brightest natural surface on Earth (~80–90% reflectance). Used for calibrating the high end of satellite sensor response. Also used as GCP elevation reference for CartoDEM Dharamshala test site.
+        </div>
+        <div class="coords">▸ 32.2°N · 77.0°E · 3000–5000m ASL</div>
+      </div>
+    </div>
+
+    <!-- CARD 5: IGI Airport Delhi -->
+    <div class="card">
+      <iframe class="map-embed"
+        src="https://www.openstreetmap.org/export/embed.html?bbox=76.9%2C28.4%2C77.3%2C28.7&layer=mapnik&marker=28.55%2C77.1"
+        allowfullscreen loading="lazy" title="IGI Airport map"></iframe>
+      <div class="card-body">
+        <div class="card-number">SITE — 05</div>
+        <div class="card-title">IGI Airport, New Delhi</div>
+        <div class="card-state">New Delhi, India</div>
+        <div class="tag-row">
+          <span class="tag tag-gcp">Ground Control Point</span>
+        </div>
+        <div class="card-desc">
+          Indira Gandhi International Airport runways are precisely surveyed with sub-metre GPS coordinates. Large, flat, clearly identifiable from space — ideal GCPs. Runway edges and crossing points used to anchor Cartosat image geometric corrections.
+        </div>
+        <div class="coords">▸ 28.55°N · 77.10°E · Precisely surveyed</div>
+      </div>
+    </div>
+
+    <!-- CARD 6: Sambhar Salt Lake -->
+    <div class="card">
+      <iframe class="map-embed"
+        src="https://www.openstreetmap.org/export/embed.html?bbox=74.5%2C26.5%2C75.7%2C27.2&layer=mapnik&marker=26.9%2C75.1"
+        allowfullscreen loading="lazy" title="Sambhar Salt Lake map"></iframe>
+      <div class="card-body">
+        <div class="card-number">SITE — 06</div>
+        <div class="card-title">Sambhar Salt Lake</div>
+        <div class="card-state">Rajasthan, India</div>
+        <div class="tag-row">
+          <span class="tag tag-reflectance">Reflectance Target</span>
+          <span class="tag tag-bright">Saline Flat</span>
+        </div>
+        <div class="card-desc">
+          India's largest inland saline lake. The white salt crust provides a bright, uniform reflectance surface similar to Rann of Kutch, used as a secondary radiometric calibration target for ISRO optical sensors including Cartosat series.
+        </div>
+        <div class="coords">▸ 26.9°N · 75.1°E · ~360 km²</div>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <!-- FOOTER -->
+  <footer>
+    <p>DATA SOURCE: ISRO / NRSC · National Remote Sensing Centre, Hyderabad · <a href="https://bhuvan.nrsc.gov.in" target="_blank">bhuvan.nrsc.gov.in</a></p>
+    <p style="margin-top:8px;opacity:0.5;">Cartosat-1 · Cartosat-2 · Cartosat-3 · CartoDEM Programme</p>
+  </footer>
+
+</div><!-- /container -->
+
+<script>
+  function scrollToCard(index) {
+    const cards = document.querySelectorAll('.card');
+    if (cards[index]) {
+      cards[index].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      cards[index].style.borderColor = '#00d4ff';
+      cards[index].style.boxShadow = '0 0 40px rgba(0,212,255,0.3)';
+      setTimeout(() => {
+        cards[index].style.borderColor = '';
+        cards[index].style.boxShadow = '';
+      }, 2000);
+    }
+  }
+</script>
+</body>
+</html>
